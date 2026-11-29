@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Spending</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spending">
+<meta name="theme-color" content="#0f2a44">
+<style id="css">
+/* VOICE: private-banking statement — calm, precise, confident
+   IDEA: a monthly account statement with a navy masthead and gold rule
+   PICTURE: masthead summary + paid meter; analysis leads with "this month vs last" and a bar chart
+   COLOUR and TYPE: navy #0f2a44 masthead, gold #c9a227 accent, teal good / carmine bad / amber due; Schibsted Grotesk
+   LAYOUT: masthead, dense ledger table, total; analysis: hero delta, tiles, chart, compare lists, tips */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0c1016);--card:light-dark(#fff,#131923);--ink:light-dark(#0f1a2a,#e8ecf2);--mute:light-dark(#647083,#98a2b3);--line:light-dark(#e5e8ee,#232a36);--band:light-dark(#f1f3f7,#18202b);--navy:#0f2a44;--navy2:#173a5c;--gold:light-dark(#b88a1e,#e0bd5c);--good:light-dark(#0f7b6c,#4fd1b8);--neg:light-dark(#c1121f,#ff7a7a);--due:light-dark(#a15c00,#f0b35a);--cell:light-dark(#f3f6fa,#182030)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);color:var(--ink);font:14px/1.3 "Schibsted Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.mast{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:calc(8px + env(safe-area-inset-top)) 0 10px;border-bottom:3px solid #c9a227}
+.in{max-width:640px;margin:0 auto;padding:0 10px}
+.bar{display:flex;gap:6px;align-items:center}
+.bar select{flex:1;min-height:36px;font-size:19px;font-weight:700;border:0;background:none;padding:0;color:#fff}
+.bar select option{color:#10131a}
+.btn{min-height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-size:13px;font-weight:600}
+.btn.gold{background:#c9a227;border-color:#c9a227;color:#10131a}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.sum div span{display:block;font-size:11px;opacity:.72}.sum b{font-size:15px;white-space:nowrap}
+.sum input{font-size:15px;font-weight:700;border:0;border-bottom:1px solid rgba(255,255,255,.4);padding:0;background:none;width:100%;color:#fff}
+.sum .due{color:#f6c86a}.sum .over{color:#ff9b9b}
+.strip{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:12px;align-items:center}.strip label{display:flex;align-items:center;gap:5px;opacity:.95}.strip input{width:72px;height:24px;font-size:13px;font-weight:600;text-align:right;border:0;border-radius:5px;background:rgba(255,255,255,.14);color:#fff;padding:0 6px}.strip span{opacity:.75}.strip .plus{min-height:28px;min-width:32px;padding:0 9px;border-radius:6px;border:0;background:#c9a227;color:#10131a;font-weight:700;font-size:15px;cursor:pointer}.strip .plus.ok{font-size:12px}.xadd{display:flex;gap:5px;align-items:center}.strip .split{opacity:.9;font-size:11.5px;color:#f6d98a;white-space:pre-line;line-height:1.35}.lb{display:inline-block;width:46px;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.lb b{display:block;height:100%;background:#c9a227}.lb.over b{background:#ff7a7a}.meter{height:6px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:7px;overflow:hidden}.meter i{display:block;height:100%;background:#c9a227;border-radius:99px;transition:width .5s}
+.sheet{max-width:640px;margin:6px auto 0;padding:0 10px 12px}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;color:var(--mute);font-weight:600;text-align:right;padding:4px 6px 2px}th:first-child{text-align:left}
+td{border-bottom:1px solid var(--line);padding:1px 4px;height:26px;vertical-align:middle}
+td:first-child{padding-left:8px}td:last-child{padding-right:8px}
+td.n{font-size:13.5px;max-width:0;width:39%}.nm{display:flex;align-items:center;gap:4px;white-space:nowrap}.nm span{overflow:hidden;text-overflow:ellipsis}.nm>*:not(:first-child){flex:none}
+.sec .hint{font-weight:400;opacity:.85}.sec td{background:var(--band);font-weight:700;font-size:11px;height:17px;color:var(--navy2);letter-spacing:.01em}
+:root[data-theme=dark] .sec td{color:var(--gold)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sec td{color:var(--gold)}}
+td.b{text-align:right;white-space:nowrap;width:19%;font-size:12.5px;color:var(--mute)}
+td.v{width:25%}td.bal{width:17%;text-align:right;white-space:nowrap;font-size:12.5px}
+.v input{width:100%;height:23px;font-size:13px;font-weight:600;text-align:right;border:1px solid transparent;border-radius:5px;background:var(--cell);padding:0 6px;color:var(--ink)}
+.v input:focus{border-color:var(--gold);background:var(--card)}input[aria-invalid=true]{border-color:var(--neg)!important}
+.auto{color:var(--gold);font-size:11px;font-style:normal}
+.chip{border:0;background:var(--band);border-radius:99px;min-height:0;padding:1px 6px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink)}
+.sub td{border-bottom:0;height:auto;padding:1px 8px 1px 18px;font-size:12px;color:var(--mute)}.sub td:last-child{text-align:right}
+.due{color:var(--due);font-weight:700}.neg{color:var(--neg)}.ok{color:var(--good)}.good{color:var(--good)}
+.tot td{font-weight:700;border-top:2px solid var(--navy);border-bottom:0;height:30px;background:var(--band)}.tot td:not(:first-child){text-align:right;white-space:nowrap}
+.foot{margin-top:5px;font-size:11px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.ed td{height:auto;padding:4px 3px}.ed input.t{width:100%;height:30px;font-size:13.5px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--card)}
+.ed .b input{width:100%;height:30px;font-size:13px;text-align:right;border:1px solid var(--line);border-radius:6px;padding:0 3px;background:var(--card)}.ed td.b{width:25%}.ed td.n{width:33%}
+.row2{display:flex;gap:4px;align-items:center;margin-top:3px}.row2 input{height:30px!important;font-size:14px!important}
+.mini{min-height:30px;min-width:30px;padding:0 7px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer}.mini.on{background:var(--navy);color:#fff;border-color:var(--navy)}.del{color:var(--neg)}
+.imp textarea,.panel textarea{width:100%;min-height:90px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}.imp{background:#fff7e0;color:#3a2a00;border-radius:10px;padding:10px;margin:6px 0;font-size:13px}.imp .row3{display:flex;gap:6px;margin-top:6px}.imp .btn,.panel .btn{color:var(--ink);border-color:var(--line);background:var(--card)}.panel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;padding:8px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.panel .btn{color:var(--ink);border-color:var(--line);background:var(--card)}.panel .btn.gold{color:#10131a;background:#c9a227}
+/* analysis */
+.an{max-width:640px;margin:0 auto;padding:10px 10px 28px}
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:8px}
+.hero .lab{font-size:12px;opacity:.75}.hero .big{font-size:clamp(30px,9vw,40px);font-weight:700;line-height:1.05;white-space:nowrap}
+.dl{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.mast .dl.up{background:rgba(255,120,120,.18);color:#ffb3b3}.mast .dl.down{background:rgba(79,209,184,.18);color:#8ff0dc}.mast .dl.eq{background:rgba(255,255,255,.12)}
+.kh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.kh .lab{display:block}.kh b{display:block;font-size:clamp(19px,5.4vw,28px);font-weight:700;white-space:nowrap;line-height:1.15}.kh small{display:block;font-size:11px;opacity:.78;margin-top:2px}.kh .bad{color:#ff9b9b}.kh .ok2{color:#8ff0dc}.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.verdict{font-size:15px;font-weight:600;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.tile span{display:block;font-size:11.5px;color:var(--mute)}.tile b{font-size:18px;white-space:nowrap}.tile small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.card h3{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.card h3 small{font-weight:400;color:var(--mute);font-size:11.5px}
+.fig{position:relative;height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;font-size:13px}
+.cmp>span{padding:5px 0;border-bottom:1px solid var(--line)}.cmp .r{text-align:right;white-space:nowrap}
+.cmp .dl{font-size:12px;padding:2px 7px}.dl.up{background:light-dark(#fde8ea,#3a1518);color:var(--neg)}.dl.down{background:light-dark(#e3f5f1,#0f2d28);color:var(--good)}.dl.eq{background:var(--band);color:var(--mute)}
+.tips{display:grid;gap:8px;margin-top:10px}.cmp4{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 12px;font-size:13px}.cmp4>span{padding:5px 0;border-bottom:1px solid var(--line)}.cmp4 .h{font-size:11px;color:var(--mute);padding-top:0}.cmp4 .r{text-align:right;white-space:nowrap}.hl{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 0 0}.hl b{white-space:nowrap}.rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-top:8px}.rate input{width:60px;height:30px;font-size:13px;text-align:right;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 6px}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;color:#fff;white-space:nowrap}
+.tag.travel{background:#1f6f8b}.tag.limit{background:#a15c00}.tag.asb{background:#0f7b6c}.tag.gold{background:#b88a1e}.tag.wealth{background:#0f2a44}.tag.debt{background:#c1121f}
+:root[data-theme=dark] .tag.wealth{background:#2b5a86}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.wealth{background:#2b5a86}}
+.tip b.amt.neg{color:var(--neg)}.tip p{margin:0;font-size:13.5px;font-weight:600}.tip p small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:1px}.tip b.amt{font-size:15px;white-space:nowrap;color:var(--good)}
+.fine{font-size:11px;color:var(--mute);margin-top:10px}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tile{padding:8px}.tile b{font-size:15px}}
+@media(min-width:700px){body{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script type="application/json" id="state">{"months":{"2026-05":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":200.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":400.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":2000.0,"a":2000.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":900.0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Mkn2 Nasi Arab 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":1094.1,"a":1094.1,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":623.83,"a":623.83,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":2420.5,"a":2420.5,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":954.45,"a":954.45,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-06":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":765.29,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Random Derma 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":700.0,"a":2082.06,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":500.0,"a":1054.9,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":500.0,"a":4086.38,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":643.08,"a":643.08,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-07":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":765.29,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Random Derma 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":4608.78,"a":750.0,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":1436.69,"a":1436.69,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":7480.96,"a":6026.87,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":349.76,"a":349.76,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-08":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":0.0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Random Derma 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":4137.03,"a":2137.03,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":746.39,"a":746.39,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":2760.65,"a":760.65,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":806.25,"a":532.81,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-09":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":0.0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Random Derma 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":4503.02,"a":5767.34,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":695.27,"a":695.27,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":9650.44,"a":9823.32,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":806.25,"a":100.82,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-10":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]},{"n":"iCloud / Apple","b":44.9,"a":44.9,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":900.0,"a":0.0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100, Random Derma 200","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":-786.27,"a":-786.27,"note":"","auto":false,"sub":[]},{"n":"CC – Alliance Bank","b":848.24,"a":590.08,"note":"","auto":false,"sub":[]},{"n":"CC – Maybank","b":2583.46,"a":1376.48,"note":"","auto":false,"sub":[]},{"n":"Shopee PayLater","b":840.54,"a":512.89,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Versa Gold","b":100.0,"a":100.0,"note":"Auto-deduction","auto":true,"sub":[]}]}]},"2026-11":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483.0,"a":483.0,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":700,"a":0.0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":454.42,"a":454.42,"note":"","auto":false,"sub":[{"n":"Apple iqiyi","amt":17.07},{"n":"Apple icloud","amt":45.35},{"n":"Apple claude","amt":100.9},{"n":"Netflix","amt":70.6},{"n":"Solaroo ","amt":315}]},{"n":"CC – Alliance Bank","b":363.83,"a":363.83,"note":"","auto":false,"sub":[{"n":"TNG eWallet (Unifi)","amt":84.59},{"n":"TNG eWallet (Maxis)","amt":106},{"n":"TNG eWallet (Celcom)","amt":101.3}]},{"n":"CC – Maybank *outstanding","b":4184.85,"a":2000.0,"note":"","auto":false,"sub":[{"n":"OpenAI ChatGPT","amt":90.37},{"n":"Switch instalment (20/36)","amt":140.19},{"n":"TNG card auto reload ×2","amt":204.32}]},{"n":"Shopee PayLater","b":442.6,"a":442.6,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"Travel Fund (Tabung Travel)","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0.0,"note":"","auto":false,"sub":[]}]}],"other":0,"limits":[{"n":"TikTok Shop","cap":700,"spent":1396.62}]},"2026-12":{"alloc":9000.0,"sections":[{"n":"Fixed Commitments","items":[{"n":"Car Loan","b":1831.0,"a":1831.0,"note":"","auto":true,"sub":[]},{"n":"House Loan","b":700.0,"a":700.0,"note":"","auto":true,"sub":[]},{"n":"Phone Bill – Celcom","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Maxis Fibre – Serting","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"Unifi – Kerteh","b":0.0,"a":0.0,"note":"Auto-pay via CC Alliance Bank (included in CC statement)","auto":true,"sub":[]},{"n":"ASB Financing","b":483,"a":483,"note":"","auto":true,"sub":[]},{"n":"SSPN – Adam Yusuf","b":0.0,"a":0.0,"note":"","auto":true,"sub":[]}]},{"n":"Living Expenses","items":[{"n":"Tuition – Adam","b":200.0,"a":0,"note":"","auto":false,"sub":[]},{"n":"Monthly Allowance (Belanja)","b":0.0,"a":0,"note":"","auto":false,"sub":[]},{"n":"Share Rezeki","b":700,"a":0,"note":"Mama 200, Ayah 200, Angah 100, Haziq 100, Mama U 100","auto":false,"sub":[]}]},{"n":"Credit Cards","items":[{"n":"CC – CIMB","b":454.42,"a":0,"note":"","auto":false,"sub":[{"n":"Apple iqiyi","amt":17.07},{"n":"Apple icloud","amt":45.35},{"n":"Apple claude","amt":100.9},{"n":"Netflix","amt":70.6},{"n":"Solaroo ","amt":315}]},{"n":"CC – Alliance Bank","b":363.83,"a":0,"note":"","auto":false,"sub":[{"n":"TNG eWallet (Unifi)","amt":84.59},{"n":"TNG eWallet (Maxis)","amt":106},{"n":"TNG eWallet (Celcom)","amt":101.3}]},{"n":"CC – Maybank *outstanding","b":4184.85,"a":0,"note":"","auto":false,"sub":[{"n":"OpenAI ChatGPT","amt":90.37},{"n":"Switch instalment (20/36)","amt":140.19},{"n":"TNG card auto reload ×2","amt":204.32}]},{"n":"Shopee PayLater","b":442.6,"a":0,"note":"","auto":false,"sub":[]}]},{"n":"Savings & Funds","items":[{"n":"ASB – Additional","b":217,"a":217,"note":"Extra savings on top of financing","auto":true,"sub":[]},{"n":"TH – Travel","b":540.0,"a":540.0,"note":"","auto":true,"sub":[]},{"n":"TH – Emergency","b":500,"a":500,"note":"Target ~RM18k","auto":true,"sub":[]},{"n":"Tyre Fund (Tabung Tayar)","b":83.33,"a":83.33,"note":"","auto":true,"sub":[]},{"n":"Simpanan","b":0.0,"a":0,"note":"","auto":false,"sub":[]}]}],"other":0,"limits":[{"n":"TikTok Shop","cap":700,"spent":0}]}},"savedAt":1795895292878}</script>
+<script id="app-js">
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=JSON.parse($('#state').textContent);
+const LS='nida-spend-simple-v1',MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+let AR=null,dirty=false,timer=null,edit=false,ask='',usedLocal=false,view='month',ro=null,xadd=false;const open=new Set();
+const r2=n=>Math.round((+n||0)*100)/100;
+const fmt=n=>r2(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f0=n=>Math.round(+n||0).toLocaleString('en-MY');
+const parseAmt=v=>{v=String(v).replace(/[,\s=]|rm/gi,'');if(!v)return 0;if(!/^[-+]?\d*\.?\d+([-+]\d*\.?\d+)*$/.test(v))return null;return r2(v.match(/[-+]?\d*\.?\d+/g).reduce((s,x)=>s+parseFloat(x),0))};
+const keys=()=>Object.keys(S.months).sort();
+const label=k=>new Date(+k.slice(0,4),+k.slice(5)-1,1).toLocaleString('en-GB',{month:'long',year:'numeric'});
+const short=k=>new Date(+k.slice(0,4),+k.slice(5)-1,1).toLocaleString('en-GB',{month:'short'});
+const hashOf=k=>MN[+k.slice(5)-1]+'-'+k.slice(0,4);
+const keyOf=h=>{const m=/^([a-z]{3})-(\d{4})$/.exec(h||'');if(!m||MN.indexOf(m[1])<0)return null;return m[2]+'-'+String(MN.indexOf(m[1])+1).padStart(2,'0')};
+const nextKey=()=>{const l=keys().at(-1);let y=+l.slice(0,4),mo=+l.slice(5)+1;if(mo>12){mo=1;y++}return y+'-'+String(mo).padStart(2,'0')};
+try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.months&&(l.savedAt||0)>(S.savedAt||0)){S=l;usedLocal=true}}catch(e){}
+let cur=keys().at(-1);
+function readHash(){const h=location.hash.slice(1);if(h==='analysis'){view='analysis';return}view='month';const k=keyOf(h);if(k&&S.months[k])cur=k}
+readHash();
+if(!(S.mig>=1)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-11')continue;for(const s of m.sections){s.items=s.items.filter(i=>!/^tuition/i.test(i.n));for(const i of s.items){if(/share rezeki/i.test(i.n)){i.auto=true;if(!(+i.a))i.a=i.b}if(/tyre/i.test(i.n)){i.auto=true;i.note='Auto-deduct to tabung'}}}}S.mig=1}
+if(!(S.mig>=2)){for(const m of Object.values(S.months))for(const s of m.sections)for(const i of s.items){if(i.n==='ASB – Additional')i.n='ASB Xtra'}const nv=S.months['2026-11'],sv=nv&&nv.sections.find(s=>/saving/i.test(s.n));if(sv){const has=re=>sv.items.some(i=>re.test(i.n));for(const i of sv.items)if(/travel fund/i.test(i.n))i.n='TH – Travel';if(!has(/asb xtra/i))sv.items.unshift({n:'ASB Xtra',b:217,a:217,note:'',auto:true,sub:[]});if(!has(/emergency/i)){const ti=sv.items.findIndex(i=>/^th – travel/i.test(i.n));sv.items.splice(ti+1,0,{n:'TH – Emergency',b:500,a:500,note:'Target ~RM18k',auto:true,sub:[]})}}S.mig=2}
+if(!(S.mig>=3)){for(const[k,m]of Object.entries(S.months)){m.limits=[];if(k<'2026-12')continue;const lv=m.sections.find(s=>/living/i.test(s.n));if(lv&&!lv.items.some(i=>/tiktok/i.test(i.n)))lv.items.push({n:'TikTok Shop',b:700,a:700,note:'TNG eWallet top-up',auto:true,sub:[]})}S.mig=3}
+if(!(S.mig>=4)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-12')continue;let tk=null;for(const s of m.sections){const j=s.items.findIndex(i=>/tiktok/i.test(i.n));if(j>=0){tk=s.items[j];s.items.splice(j,1)}}const al=m.sections.flatMap(s=>s.items).find(i=>/alliance/i.test(i.n));if(al){al.sub=al.sub||[];if(!al.sub.some(x=>/tiktok/i.test(x.n))){const amt=tk?(+tk.b||700):700;al.sub.push({n:'TNG reload – TikTok',amt});al.b=r2((+al.b||0)+amt)}}}S.mig=4}
+if(!(S.mig>=5)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-12')continue;for(const i of m.sections.flatMap(s=>s.items)){if(/alliance/i.test(i.n)&&i.sub){const j=i.sub.findIndex(x=>/tiktok/i.test(x.n));if(j>=0){i.b=r2((+i.b||0)-(+i.sub[j].amt||0));i.sub.splice(j,1)}}if(/paylater/i.test(i.n))i.note='Existing instalments only – new Shopee on Alliance'}}S.mig=5}
+if(!(S.mig>=6)){const L=[[/cimb/i,455],[/alliance/i,1200],[/maybank/i,1845],[/paylater/i,443]];for(const[k,m]of Object.entries(S.months)){if(k<'2027-01')continue;for(const i of m.sections.flatMap(s=>s.items))for(const[re,v]of L)if(re.test(i.n)){i.b=v;if(/maybank/i.test(i.n))i.n='CC – Maybank'}}S.mig=6}
+if(!(S.mig>=7)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-11')continue;const sv=m.sections.find(s=>/saving/i.test(s.n));if(sv&&!sv.items.some(i=>/insuran/i.test(i.n))){const j=sv.items.findIndex(i=>/tyre/i.test(i.n));sv.items.splice(j<0?sv.items.length:j+1,0,{n:'Tabung Insurans CR-V',b:272.73,a:272.73,note:'Auto-deduct',auto:true,sub:[]})}if(k>='2027-01')for(const i of m.sections.flatMap(s=>s.items))if(/maybank/i.test(i.n)&&+i.b===1845)i.b=1572}S.mig=7}
+if(!(S.mig>=8)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-11')continue;for(const i of m.sections.flatMap(s=>s.items))if(/insuran/i.test(i.n))i.note='Auto-deduct to Maybank Tabung'}S.mig=8}
+if(!(S.mig>=9)){for(const m of Object.values(S.months))for(const i of m.sections.flatMap(s=>s.items))if(/insuran/i.test(i.n))i.n='CRV Ins';S.mig=9}
+if(!(S.mig>=10)){const nv=S.months['2026-11'];if(nv)for(const s of nv.sections)s.items=s.items.filter(i=>!/^asb xtra$/i.test(i.n)&&!/emergency/i.test(i.n));for(const[k,m]of Object.entries(S.months)){if(k<'2026-12')continue;for(const i of m.sections.flatMap(s=>s.items)){if(/emergency/i.test(i.n)){i.b=460;if(i.auto)i.a=460;i.note='TH auto-deduct RM1,000 = Travel 540 + Emergency 460'}else if(/^th \u2013 travel/i.test(i.n))i.note='Part of TH auto-deduct RM1,000';else if(/^asb xtra$/i.test(i.n))i.note='Auto-deduct'}}S.mig=10}
+if(!(S.mig>=11)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-11')continue;const sv=m.sections.find(s=>/saving/i.test(s.n));if(sv&&!sv.items.some(i=>/versa/i.test(i.n)))sv.items.push({n:'Versa',b:100,a:100,note:'Auto-deduct',auto:true,sub:[]})}S.mig=11}
+if(!(S.mig>=12)){for(const[k,m]of Object.entries(S.months)){if(k<'2026-12')continue;for(const s of m.sections)s.items=s.items.filter(i=>!/versa/i.test(i.n))}S.mig=12}
+if(!(S.mig>=13)){for(const m of Object.values(S.months))for(const i of m.sections.flatMap(s=>s.items))if(/^cc/i.test(i.n)&&!i.note)i.note='Budget = statement balance';S.mig=13}
+const M=()=>S.months[cur];
+const items=m=>m.sections.flatMap(s=>s.items);
+const inc=m=>r2((+m.alloc||0)+0.3*(+m.other||0));const incAll=m=>r2((+m.alloc||0)+(+m.other||0));
+const tot=m=>{let b=0,a=0,d=0;for(const i of items(m)){b+=+i.b||0;a+=+i.a||0;if((+i.a||0)<(+i.b||0))d+=i.b-i.a}return{b:r2(b),a:r2(a),d:r2(d)}};
+const balTxt=i=>{const d=r2((+i.b||0)-(+i.a||0));if(!i.b&&!i.a)return['',''];if(d>0)return[fmt(d),'due'];if(d<0)return['+'+fmt(-d),'neg'];return['✓','ok']};
+const hidden=i=>!edit&&!(+i.b)&&!(+i.a)&&!(i.sub&&i.sub.length);
+const monthBar=(extra)=>`<div class="bar"><select aria-label="Month" id="pick">${keys().map(k=>`<option value="${k}"${k===cur?' selected':''}>${esc(label(k))}</option>`).join('')}</select>${extra}</div>`;
+
+function renderMonth(){
+ const m=M();let h='',nh=0;
+ m.sections.forEach((s,si)=>{
+  const vis=s.items.filter(i=>!hidden(i));nh+=s.items.length-vis.length;
+  if(!vis.length&&!edit)return;
+  h+=`<tr class="sec"><td colspan="4">${esc(s.n)}${/credit/i.test(s.n)?'<span class="hint"> · Budget = statement balance (bukan outstanding)</span>':''}</td></tr>`;
+  s.items.forEach((i,ii)=>{if(hidden(i))return;const d=`data-s="${si}" data-i="${ii}"`,sub=i.sub||[],key=si+':'+ii;
+   if(edit){
+    h+=`<tr class="ed"><td class="n"><input class="t" aria-label="Item name" value="${esc(i.n)}" ${d} data-f="n"><div class="row2"><input class="t" aria-label="Remark" placeholder="Remark" value="${esc(i.note)}" ${d} data-f="note"><button class="mini${i.auto?' on':''}" aria-pressed="${!!i.auto}" title="Recurring" ${d} data-act="auto">⟳</button><button class="mini del" aria-label="Remove ${esc(i.n)}" ${d} data-act="del">×</button></div></td>
+     <td class="b"><input inputmode="decimal" aria-label="${esc(i.n)} budget" value="${fmt(i.b)}" ${d} data-f="b"></td><td class="v"><input inputmode="decimal" aria-label="${esc(i.n)} paid" value="${fmt(i.a)}" ${d} data-f="a"></td><td class="bal" data-bal="${key}"></td></tr>`;
+    sub.forEach((x,xi)=>{const e=`data-s="${si}" data-i="${ii}" data-x="${xi}"`;h+=`<tr class="ed"><td colspan="4"><div class="row2"><span>↳</span><input class="t" aria-label="Subscription" value="${esc(x.n)}" ${e} data-f="sn"><input class="t" style="max-width:100px;text-align:right" inputmode="decimal" aria-label="Amount" value="${fmt(x.amt)}" ${e} data-f="samt"><button class="mini del" aria-label="Remove ${esc(x.n)}" ${e} data-act="sdel">×</button></div></td></tr>`});
+    if(/^CC|PayLater/i.test(i.n)||sub.length)h+=`<tr class="ed"><td colspan="4"><button class="mini" ${d} data-act="sadd">+ subscription in ${esc(i.n)}</button></td></tr>`;
+   }else{
+    h+=`<tr><td class="n"><div class="nm" title="${esc(i.n)}${i.note?' — '+esc(i.note):''}"><span>${esc(i.n.replace(/^CC\s*[–-]\s*/,'').replace(/\s*\([^)]*\)$/,'').replace(/\s*\*.*$/,'').replace(/ Bank$/,''))}</span>${i.auto?'<i class="auto" title="Recurring">⟳</i>':''}${sub.length?`<button class="chip" data-act="tog" data-k="${key}" aria-expanded="${open.has(key)}" aria-label="Show ${sub.length} subscriptions">${sub.length} ${open.has(key)?'▴':'▾'}</button>`:''}</div></td>
+     <td class="b">${fmt(i.b)}</td><td class="v"><input inputmode="decimal" aria-label="${esc(i.n)} paid" value="${fmt(i.a)}" ${d} data-f="a"></td><td class="bal" data-bal="${key}"></td></tr>`;
+    if(open.has(key)){sub.forEach(x=>h+=`<tr class="sub"><td colspan="3">↳ ${esc(x.n)}</td><td>${fmt(x.amt)}</td></tr>`);h+=`<tr class="sub"><td colspan="3"><i>Inside this bill (not added again)</i></td><td><b>${fmt(sub.reduce((t,x)=>t+(+x.amt||0),0))}</b></td></tr>`}
+   }});
+  if(edit)h+=`<tr class="ed"><td colspan="4"><button class="mini" data-s="${si}" data-act="add">+ Add row to ${esc(s.n)}</button></td></tr>`;
+ });
+ const nx=label(nextKey()).split(' ')[0].slice(0,3);
+ $('#app').innerHTML=`<header class="mast"><div class="in">${monthBar(`<button class="btn gold" data-act="new" aria-label="Add ${esc(label(nextKey()))}">+ ${esc(nx)}</button><button class="btn" data-act="ana">Analyse</button><button class="btn" data-act="edit">${edit?'Done':'Edit'}</button>`)}
+  <div class="sum"><div><span>${edit?'Salary':'Boleh guna'}</span>${edit?`<input inputmode="decimal" aria-label="Salary" value="${fmt(m.alloc)}" data-f="alloc">`:`<b id="ti">${f0(inc(m))}</b>`}</div><div><span>Budget</span><b id="tb"></b></div><div><span>Paid</span><b id="ta"></b></div><div><span>Baki belanja</span><b id="td"></b></div></div>
+  <div class="meter" role="img" id="mt"><i></i></div>
+  <div class="strip"><label>Xtra income <input inputmode="decimal" aria-label="Extra income this month" value="${fmt(m.other||0)}" data-f="other"></label><button class="plus" data-act="xadd" aria-label="Add another payment" aria-expanded="${xadd}">+</button>${xadd?`<span class="xadd"><input id="xamt" inputmode="decimal" placeholder="Amount" aria-label="Amount to add"><button class="plus ok" data-act="xok">Add</button></span>`:''}<span class="split" id="xs"></span>${(m.limits||[]).map((l,li)=>`<label class="lim">${esc(l.n)} <input inputmode="decimal" aria-label="${esc(l.n)} spent this month" value="${fmt(l.spent)}" data-f="lim" data-l="${li}"> <span>/ ${f0(l.cap)}</span><i class="lb" data-lb="${li}"><b></b></i></label>`).join('')}</div></div></header>
+  <main class="sheet">${!imported()?`<div class="imp"><b>Pertama kali?</b> Import data dari tracker Claude: buka tracker → Edit → <b>Copy backup</b>, kemudian paste di sini.<textarea id="impbox" placeholder="Paste backup di sini"></textarea><div class="row3"><button class="btn gold" data-act="imp">Import</button><button class="btn" data-act="skip">Guna data sedia ada</button></div></div>`:''}${ask==='del'?`<div class="panel">Delete ${esc(label(cur))}? <button class="btn gold" data-act="delMonthYes">Yes, delete</button><button class="btn" data-act="cancel">No</button></div>`:''}
+  <div class="tbl"><table><thead><tr><th>Item</th><th>Budget</th><th>Paid</th><th title="Budget minus paid">Baki</th></tr></thead><tbody>${h}</tbody>
+  <tfoot><tr class="tot"><td>TOTAL</td><td id="fb"></td><td id="fa"></td><td id="fd"></td></tr></tfoot></table></div>
+  <div class="foot"><span><span class="auto">⟳</span> auto-paid${nh?` · ${nh} RM0 rows hidden`:''}</span><span id="st"></span></div>
+  ${edit?`<div class="panel"><span style="flex:1">Edit names, budgets and rows here.</span><button class="btn" data-act="delMonth">Delete month</button><button class="btn" data-act="copy">Copy backup</button><button class="btn" data-act="share">Save backup file</button><details style="width:100%"><summary>Restore backup</summary><textarea id="restore" placeholder="Paste backup here"></textarea><button class="btn" data-act="restore">Restore</button></details></div>`:''}</main>`;
+ totals();status();
+}
+function totals(){const m=M(),t=tot(m);
+ for(const el of document.querySelectorAll('[data-bal]')){const[s,i]=el.dataset.bal.split(':'),[tx,c]=balTxt(m.sections[s].items[i]);el.textContent=tx;el.className='bal '+c}
+ const set=(id,v,c)=>{const e=$('#'+id);if(e){e.textContent=v;if(c!==undefined)e.className=c}};
+ set('ti',f0(inc(m)));{const o=+m.other||0,xs=$('#xs'),F=(m.otherF||'').replace(/^=/,'').replace(/([+-])/g,' $1 ');if(xs)xs.textContent=o>0?(/[+-]/.test(F)?F+' = '+f0(o)+'\n':'')+`Sedekah ${f0(o*.2)} · Cash4U ${f0(o*.3)} · Tabung ${f0(o*.5)}`:''}set('tb',f0(t.b),t.b>inc(m)?'over':'');
+ for(const el of document.querySelectorAll('[data-lb]')){const l=m.limits[el.dataset.lb],w=l.cap?Math.min(100,l.spent/l.cap*100):0;el.firstChild.style.width=w.toFixed(1)+'%';el.classList.toggle('over',l.spent>l.cap)}set('ta',fmt(t.a),'');{const lb=r2(inc(m)-t.a);set('td',(lb<0?'−':'')+fmt(Math.abs(lb)),lb<0?'over':'')}
+ set('fb',fmt(t.b));set('fa',fmt(t.a));set('fd',t.d?fmt(t.d):'✓',t.d?'due':'ok');
+ const mt=$('#mt');if(mt){const w=t.b?Math.min(100,t.a/t.b*100):0;mt.firstChild.style.width=w.toFixed(1)+'%';mt.setAttribute('aria-label',`${w.toFixed(0)}% of budget paid`)}}
+
+/* ---------- analysis ---------- */
+const CARDS=[['CIMB',/cimb/i],['Alliance',/alliance/i],['Maybank',/maybank/i],['Shopee PayLater',/shopee/i]];
+const secPaid=(m,re)=>r2(m.sections.filter(s=>re.test(s.n)).flatMap(s=>s.items).reduce((x,i)=>x+(+i.a||0),0));
+const rowPaid=(m,re)=>r2(items(m).filter(i=>re.test(i.n)).reduce((x,i)=>x+(+i.a||0),0));
+function dchip(now,before,upGood){if(before==null)return'<span class="dl eq">new</span>';if(before<0)return`<span class="dl eq" title="Last month was a credit of RM${fmt(-before)}">last: credit ${f0(-before)}</span>`;const d=r2(now-before);if(Math.abs(d)<0.5)return'<span class="dl eq">same</span>';
+ const pct=before?Math.round(Math.abs(d)/Math.abs(before)*100):null,up=d>0,good=upGood?up:!up;
+ return `<span class="dl ${good?'down':'up'}">${up?'▲':'▼'} ${f0(Math.abs(d))}${pct!=null&&pct<1000?` · ${pct}%`:''}</span>`}
+function renderAnalysis(){
+ const ks=keys(),ix=ks.indexOf(cur),pk=ix>0?ks[ix-1]:null,m=M(),pm=pk?S.months[pk]:null,t=tot(m),pt=pm?tot(pm):null;
+ const hist=ks.slice(0,ix+1),avg=hist.length>1?r2(hist.slice(0,-1).reduce((x,k)=>x+tot(S.months[k]).a,0)/(hist.length-1)):null;
+ const al=inc(m),left=r2(al-t.a),savRe=/saving|fund|simpan/i,saved=r2(rowPaid(m,/asnb|sspn|versa|gold|simpan|fund|tabung|asb\b|^th\b|emergency/i)+0.5*(+m.other||0)),savPct=incAll(m)?Math.round(saved/incAll(m)*100):0;
+ const subs=items(m).flatMap(i=>i.sub||[]),subT=r2(subs.reduce((x,s)=>x+(+s.amt||0),0));
+ let verdict='First month on record.';
+ if(pt){const d=r2(t.a-pt.a);verdict=Math.abs(d)<0.5?`Same as ${short(pk)}.`:d<0?`You spent RM${f0(-d)} less than ${short(pk)}.`:`You spent RM${f0(d)} more than ${short(pk)}.`}
+ const secRows=m.sections.map(s=>{const now=r2(s.items.reduce((x,i)=>x+(+i.a||0),0)),ps=pm&&pm.sections.find(x=>x.n===s.n),bef=ps?r2(ps.items.reduce((x,i)=>x+(+i.a||0),0)):null;return{n:s.n,now,bef,upGood:savRe.test(s.n)}});
+ const cardRows=CARDS.map(([c,re])=>({n:c,now:rowPaid(m,re),bef:pm?rowPaid(pm,re):null})).filter(r=>r.now||r.bef);
+ // tips
+ const tips=[];
+ const ccDue=r2(items(m).filter(i=>/^cc|paylater/i.test(i.n)).reduce((x,i)=>x+Math.max(0,(+i.b||0)-(+i.a||0)),0));
+ if(ccDue>0)tips.push(['debt','Debt',`Settle card Baki first`,`RM${f0(ccDue)} unpaid; card profit is ~15–17% a year, more than ASB or KWSP typically earn.`,`RM${f0(ccDue*0.17/12)}/mo cost`,'cost']);
+ for(const l of m.limits||[])if(l.spent>l.cap)tips.push(['limit','Limit',`${l.n} over by RM${f0(l.spent-l.cap)}`,`RM${f0(l.spent)} spent vs RM${f0(l.cap)} limit. That's money for TH – Emergency.`,`−RM${f0(l.spent-l.cap)}`,'cost']);
+ const asb=rowPaid(m,/asnb|asb\b/i);
+ if(left>0){const g=Math.max(10,Math.round(left*0.1/10)*10);tips.push(['asb','ASB',`Add RM${f0(g)} to ASB`,`10% of what's left this month (RM${f0(left)}). ASB paid ~5.75% for 2025 and you can withdraw any time.`,`+RM${f0(g*12)}/yr`])}
+ else tips.push(['asb','ASB',`Keep ASB going`,`Spending is above income this month. Keep ASB at RM${f0(asb)}/mo rather than pausing it.`,`RM${f0(asb*12)}/yr`]);
+ if(pt&&t.a<pt.a)tips.push(['travel','Travel',`Bank this month's saving`,`Move what you saved vs ${short(pk)} into Tabung Travel.`,`+RM${f0(pt.a-t.a)}`]);
+ else{const tf=rowPaid(m,/travel/i);if(tf)tips.push(['travel','Travel',`Tabung Travel on track`,`RM${f0(tf)}/mo builds a trip fund within the year.`,`RM${f0(tf*12)}/yr`])}
+ const target=r2(incAll(m)*0.2);
+ tips.push(['wealth','Wealth',savPct>=20?`Savings rate ${savPct}%: strong`:`Raise savings to 20%`,savPct>=20?`Keep at least RM${f0(target)}/mo going to ASNB, gold and funds.`:`Now ${savPct}% of income. Add RM${f0(target-saved)}/mo to reach RM${f0(target)}.`,savPct>=20?`${savPct}%`:`+RM${f0(target-saved)}/mo`]);
+ const rate=+S.rate||1.5,ccs=items(m).filter(i=>/^cc/i.test(i.n)&&(+i.b||0)>0);
+ const hr=ccs.map(i=>{const b=+i.b,un=r2(b/2),ch=r2(un*rate/100),now=Math.max(0,r2(b-(+i.a||0)));return{n:i.n.replace(/^CC\s*[–-]\s*/,'').replace(/\s*\*.*$/,'').replace(/ Bank$/,''),b,un,ch,now,nch:r2(now*rate/100)}});
+ const hT=hr.reduce((x,r)=>({b:x.b+r.b,un:x.un+r.un,ch:x.ch+r.ch,nch:x.nch+r.nch,now:x.now+r.now}),{b:0,un:0,ch:0,nch:0,now:0});
+ const half=hr.length?`<div class="card"><h3>If you pay only half <small>charge on unpaid balance</small></h3>
+  <div class="cmp4"><span class="h">Card</span><span class="h r">Bill</span><span class="h r">Unpaid</span><span class="h r">Charge/mo</span>
+  ${hr.map(r=>`<span>${esc(r.n)}</span><span class="r">${f0(r.b)}</span><span class="r">${f0(r.un)}</span><span class="r neg">RM${fmt(r.ch)}</span>`).join('')}
+  <span><b>Total</b></span><span class="r"><b>${f0(hT.b)}</b></span><span class="r"><b>${f0(hT.un)}</b></span><span class="r neg"><b>RM${fmt(hT.ch)}</b></span></div>
+  <div class="hl"><span>Repeat for 12 months</span><b class="neg">≈ RM${f0(hT.ch*12)} lost</b></div>
+  <div class="hl"><span>Your actual unpaid now (RM${f0(hT.now)})</span><b class="${hT.nch?'neg':'good'}">${hT.nch?`≈ RM${fmt(hT.nch)}/mo`:'RM0'}</b></div>
+  <label class="rate">Charge rate <input inputmode="decimal" id="rate" value="${rate}" aria-label="Charge rate percent per month"> % per month <small>(1.5% ≈ 18% a year)</small></label></div>`:'';
+ const series=ks.map(k=>({k,a:tot(S.months[k]).a,al:inc(S.months[k])}));
+ $('#app').innerHTML=`<header class="mast"><div class="in">${monthBar(`<button class="btn" data-act="back">‹ Back</button>`)}
+  ${(()=>{const pay=+S.payday||26,now=new Date();let nd=new Date(now.getFullYear(),now.getMonth(),pay);if(now.getDate()>=pay)nd=new Date(now.getFullYear(),now.getMonth()+1,pay);const days=Math.max(1,Math.ceil((nd-now)/864e5)),commit=t.a,over=r2(Math.max(0,commit-al)),bb=r2(al-commit);
+  return `<div class="kh"><div><span class="lab">Jumlah spending</span><b>RM${f0(t.a)}</b><small>${t.d?`RM${f0(t.d)} dibawa · caj ~RM${f0(t.d*(+S.rate||1.5)/100)}/bln`:'semua dah bayar'}</small></div>
+   <div><span class="lab">Over spending</span><b class="${over>0?'bad':'ok2'}">${over>0?'RM'+f0(over):'Tiada'}</b><small>vs boleh guna RM${f0(al)}</small></div>
+   <div><span class="lab">Baki sampai gaji</span><b class="${bb<=0?'bad':'ok2'}">RM${f0(Math.max(0,bb))}</b><small>${esc(nd.toLocaleString('en-GB',{day:'numeric',month:'short'}))} · ${days} hari${bb>0?` · ≈RM${f0(bb/days)}/hari`:' · guna Tabung'}</small></div></div>
+  <div class="chips"><span class="lab">vs ${pk?esc(short(pk)):'previous'}</span>${dchip(t.a,pt?pt.a:null)}<span class="lab">vs purata</span>${dchip(t.a,avg)}</div>`})()}
+  <div class="verdict">${esc(verdict)}</div></div></header>
+ <main class="an">
+  <div class="tiles"><div class="tile"><span>Baki boleh guna</span><b class="${left<0?'neg':'good'}">${left<0?'−':''}RM${f0(Math.abs(left))}</b></div>
+   <div class="tile"><span>Saved & invested</span><b>RM${f0(saved)}</b><small>${savPct}% of income</small></div>
+   <div class="tile"><span>Card recurring</span><b>RM${f0(subT)}</b><small>RM${f0(subT*12)}/yr</small></div></div>
+  <div class="card"><h3>Paid each month <small>gold = ${esc(short(cur))} · dashed = income</small></h3><div class="fig" id="fig"><svg id="chart" role="img" aria-label="Amount paid per month"></svg></div></div>
+  <div class="card"><h3>By section <small>vs ${pk?esc(short(pk)):'—'}</small></h3><div class="cmp">${secRows.map(r=>`<span>${esc(r.n)}</span><span class="r">RM${f0(r.now)}</span><span class="r">${dchip(r.now,r.bef,r.upGood)}</span>`).join('')}</div></div>
+  <div class="card"><h3>By card <small>vs ${pk?esc(short(pk)):'—'}</small></h3><div class="cmp">${cardRows.map(r=>`<span>${esc(r.n)}</span><span class="r">RM${f0(r.now)}</span><span class="r">${dchip(r.now,r.bef)}</span>`).join('')}</div></div>
+  ${half}
+  <h3 style="margin:16px 0 0;font-size:15px">Quick wins</h3>
+  <div class="tips">${tips.slice(0,4).map(([c,l,h,s,v,x])=>`<div class="tip"><span class="tag ${c}">${esc(l)}</span><p>${esc(h)}<small>${esc(s)}</small></p><b class="amt${x==='cost'?' neg':''}">${esc(v)}</b></div>`).join('')}</div>
+  <p class="fine">Based on the Paid column. General tips, not financial advice.</p></main>`;
+ const s=$('#chart'),fig=$('#fig');
+ const draw=()=>{const W=fig.clientWidth,H=fig.clientHeight,pl=30,pb=20,pt2=14,iw=W-pl-2,ih=H-pb-pt2,n=series.length,mx=Math.max(...series.map(r=>Math.max(r.a,r.al)))*1.1,y=v=>pt2+ih-(Math.max(0,v)/mx)*ih,bw=iw/n,step=mx>15000?5000:2500;
+  let g='';for(let v=0;v<=mx;v+=step)g+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".08"/><text x="${pl-4}" y="${y(v)+3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".55">${v/1000}k</text>`;
+  series.forEach((r,i)=>{const w=Math.min(34,bw*.58),x=pl+i*bw+(bw-w)/2,c=r.k===cur;g+=`<rect x="${x}" y="${y(r.a)}" width="${w}" height="${pt2+ih-y(r.a)}" rx="3" fill="${c?'#c9a227':'var(--navy2)'}" opacity="${c?1:.55}"/>`;
+   if(c)g+=`<text x="${x+w/2}" y="${y(r.a)-4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${(r.a/1000).toFixed(1)}k</text>`;
+   g+=`<text x="${pl+i*bw+bw/2}" y="${H-5}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="${c?1:.6}" font-weight="${c?700:400}">${esc(short(r.k))}</text>`});
+  g+=`<polyline fill="none" stroke="var(--neg)" stroke-width="1.5" stroke-dasharray="4 3" points="${series.map((r,i)=>`${pl+i*bw},${y(r.al)} ${pl+(i+1)*bw},${y(r.al)}`).join(' ')}"/>`;
+  s.innerHTML=g};
+ if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(fig);
+}
+function render(){if(view==='analysis')renderAnalysis();else renderMonth()}
+
+function status(t){const e=$('#st');if(e)e.textContent=t||(dirty?'Saving…':AR?'Saved':'Saved on this phone')}
+function touch(){dirty=true;S.savedAt=Date.now();status();clearTimeout(timer);timer=setTimeout(trySave,2500)}
+function trySave(){const a=document.activeElement;if(a&&a.matches('input,select')&&a.closest('#app')){timer=setTimeout(trySave,2000);return}save()}
+const TPL=(()=>{const f='<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">';
+ return '<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n<title>Monthly Spending Tracker</title>\n'+f+'\n<style id="css">'+$('#css').textContent+'</style>\n</head>\n<body>\n<div id="app">Loading…</div>\n<script type="application/json" id="state">__S__</'+'script>\n<script id="app-js">'+$('#app-js').textContent+'</'+'script>\n</body>\n</html>\n'})();
+function buildDoc(){return '<!DOCTYPE html>\n'+TPL.replace('__S__',()=>JSON.stringify(S).replace(/</g,'\\u003c'))}
+function save(){if(!dirty)return;dirty=false;
+ if(AR){status('Saving…');try{sessionStorage.setItem('nss-y',String(scrollY))}catch(e){}
+  AR.publish(buildDoc()).then(()=>{try{localStorage.removeItem(LS)}catch(e){}status('Saved')}).catch(e=>{if(/conflict/i.test(String(e&&(e.code||e.message)||e))){status('Updated elsewhere');return}AR=null;saveLocal()})}
+ else saveLocal()}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));status('Saved on this phone')}catch(e){status('Not saved')}}
+function setHash(h){try{history.replaceState(null,'','#'+h)}catch(e){location.hash=h}}
+function go(k){cur=k;ask='';if(view!=='analysis')setHash(hashOf(k));render()}
+const imported=()=>{try{return localStorage.getItem('nst-imported')==='1'}catch(e){return true}};
+const setImported=()=>{try{localStorage.setItem('nst-imported','1')}catch(e){}};
+function loadBackup(txt){const n=JSON.parse(txt);if(!n||!n.months||!Object.keys(n.months).length)throw 0;S=n;S.savedAt=Date.now();cur=keys().at(-1);setImported();dirty=true;saveLocal();dirty=false;render()}
+const app=$('#app');
+app.addEventListener('change',e=>{const el=e.target,d=el.dataset,m=M();
+ if(el.id==='pick'){go(el.value);return}if(el.id==='rate'){const n=parseAmt(el.value);if(n===null||n<0||n>10){el.setAttribute('aria-invalid','true');return}S.rate=n;render();touch();return}if(!d.f)return;let v=el.value;
+ let F='';if(['b','a','alloc','samt','other','lim'].includes(d.f)){const raw=String(v).trim();F=/\d\s*[+-]\s*\d/.test(raw)?'='+raw.replace(/^=\s*/,''):'';const n=parseAmt(v);if(n===null){el.setAttribute('aria-invalid','true');return}el.removeAttribute('aria-invalid');v=n;el.value=fmt(n)}
+ if(d.f==='alloc')m.alloc=v;else if(d.f==='other'){m.other=v;m.otherF=F}else if(d.f==='lim'){m.limits[d.l].spent=v;m.limits[d.l].sF=F}else{const it=m.sections[d.s].items[d.i];if(d.f==='a')it.aF=F;if(d.f==='sn')it.sub[d.x].n=v;else if(d.f==='samt')it.sub[d.x].amt=v;else it[d.f]=v}
+ totals();touch()});
+app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset,m=M(),a=d.act;
+ if(a==='imp'){const b2=$('#impbox');try{loadBackup(b2.value)}catch(x){b2.setAttribute('aria-invalid','true')}return}
+ if(a==='skip'){setImported();render();return}
+ if(a==='restore'){const b2=$('#restore');try{loadBackup(b2.value);edit=false;render()}catch(x){b2.setAttribute('aria-invalid','true')}return}
+ if(a==='share'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'}),name='spending-backup-'+new Date().toISOString().slice(0,10)+'.json';const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{})}else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}return}
+ if(a==='xadd'){xadd=!xadd;render();if(xadd)setTimeout(()=>{const i=$('#xamt');if(i)i.focus()},0);return}
+ if(a==='xok'){const i=$('#xamt'),n=parseAmt(i?i.value:'');if(!n||n<0){if(i)i.setAttribute('aria-invalid','true');return}const c0=+m.other||0,base=m.otherF?m.otherF:(c0?'='+r2(c0):'');m.otherF=base?base+'+'+r2(n):'='+r2(n);m.other=parseAmt(m.otherF);xadd=false;render();touch();return}
+ if(a==='ana'){view='analysis';edit=false;setHash('analysis');render();scrollTo(0,0);return}
+ if(a==='back'){view='month';go(cur);return}
+ if(a==='tog'){open.has(d.k)?open.delete(d.k):open.add(d.k);render();return}
+ if(a==='edit'){edit=!edit;ask='';render();return}if(a==='cancel'){ask='';render();return}
+ if(a==='new'){const k=nextKey(),src=JSON.parse(JSON.stringify(S.months[keys().at(-1)]));for(const i of items(src)){i.a=i.auto?i.b:0;i.aF=''}src.other=0;src.otherF='';for(const l of src.limits||[]){l.spent=0;l.sF=''}S.months[k]=src;go(k);touch();return}
+ if(a==='delMonth'){if(keys().length>1){ask='del';render()}return}
+ if(a==='delMonthYes'){delete S.months[cur];go(keys().at(-1));touch();return}
+ if(a==='copy'){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>status('Backup copied'),()=>status('Copy blocked'));return}
+ const s=m.sections[d.s];
+ if(a==='add')s.items.push({n:'New item',b:0,a:0,note:'',auto:false,sub:[]});
+ else if(a==='del')s.items.splice(d.i,1);
+ else if(a==='auto')s.items[d.i].auto=!s.items[d.i].auto;
+ else if(a==='sadd'){const it=s.items[d.i];(it.sub=it.sub||[]).push({n:'New subscription',amt:0})}
+ else if(a==='sdel')s.items[d.i].sub.splice(d.x,1);
+ else return;render();touch()});
+const fOf=(el)=>{const d=el.dataset,m=M();if(d.f==='other')return[m.otherF,m.other];if(d.f==='lim'){const l=m.limits[d.l];return[l.sF,l.spent]}if(d.f==='a'&&d.s!=null&&!d.x){const i=m.sections[d.s].items[d.i];return[i.aF,i.a]}return null};
+app.addEventListener('focusin',e=>{const el=e.target;if(el.tagName!=='INPUT')return;const r=fOf(el);if(r&&r[0]){el.value=r[0];setTimeout(()=>{try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}},0)}});
+app.addEventListener('focusout',e=>{const el=e.target;if(el.tagName!=='INPUT'||el.getAttribute('aria-invalid'))return;const r=fOf(el);if(r)el.value=fmt(r[1]||0)});
+app.addEventListener('keydown',e=>{if(e.target.id==='xamt'&&e.key==='Enter'){e.preventDefault();const k=$('[data-act=xok]');if(k)k.click()}});
+addEventListener('hashchange',()=>{const pv=view,pc=cur;readHash();if(view!==pv||cur!==pc)render()});
+render();
+try{const y=sessionStorage.getItem('nss-y');if(y){sessionStorage.removeItem('nss-y');requestAnimationFrame(()=>scrollTo(0,+y))}}catch(e){}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(window.claude&&claude.use){claude.use('artifact').then(x=>{if(x){AR=x;if(usedLocal)touch()}status()}).catch(()=>status())}
+}
+</script>
+</body>
+</html>
